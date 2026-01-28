@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Partículas em Canvas</title>
+    <style>
+        /* Remove margens e barras de rolagem para o canvas ocupar todo o ecrã */
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #000000; /* Fundo preto para contraste */
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* O canvas deve ser um bloco para evitar comportamentos estranhos de layout */
+        canvas {
+            display: block;
+        }
+
+        /* Instruções sobrepostas */
+        #instrucoes {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 1.5rem;
+            pointer-events: none; /* Permite clicar através do texto */
+            text-align: center;
+            user-select: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="instrucoes">Mova o rato ou toque no ecrã</div>
+    <canvas id="meuCanvas"></canvas>
+
+    <script>
+        /**
+         * Configuração Inicial
+         */
+        const canvas = document.getElementById('meuCanvas');
+        const ctx = canvas.getContext('2d');
+        const instrucoes = document.getElementById('instrucoes');
+        
+        let particulasArray = [];
+        let matiz = 0; // Usado para rodar as cores (HSL)
+
+        // Objeto para rastrear a posição do rato/toque
+        const rato = {
+            x: undefined,
+            y: undefined
+        };
+
+        /**
+         * Redimensiona o canvas para preencher a janela
+         */
+        function redimensionarCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', redimensionarCanvas);
+        redimensionarCanvas(); // Chamada inicial
+
+        /**
+         * Manipuladores de Eventos (Rato e Toque)
+         */
+        canvas.addEventListener('mousemove', function(event) {
+            rato.x = event.x;
+            rato.y = event.y;
+            instrucoes.style.display = 'none'; // Esconde o texto ao interagir
+            
+            // Cria várias partículas por movimento para um efeito denso
+            for (let i = 0; i < 5; i++) {
+                particulasArray.push(new Particula());
+            }
+        });
+
+        canvas.addEventListener('touchmove', function(event) {
+            rato.x = event.touches[0].clientX;
+            rato.y = event.touches[0].clientY;
+            instrucoes.style.display = 'none';
+            
+            for (let i = 0; i < 5; i++) {
+                particulasArray.push(new Particula());
+            }
+        });
+
+        canvas.addEventListener('click', function(event) {
+            rato.x = event.x;
+            rato.y = event.y;
+            instrucoes.style.display = 'none';
+            // Explosão de partículas no clique
+            for (let i = 0; i < 20; i++) {
+                particulasArray.push(new Particula());
+            }
+        });
+
+        /**
+         * Classe Particula
+         * Define o comportamento e aparência de cada ponto de luz
+         */
+        class Particula {
+            constructor() {
+                this.x = rato.x;
+                this.y = rato.y;
+                // Tamanho aleatório entre 1 e 15
+                this.size = Math.random() * 15 + 1;
+                // Velocidade aleatória para espalhar as partículas
+                this.speedX = Math.random() * 3 - 1.5;
+                this.speedY = Math.random() * 3 - 1.5;
+                this.color = 'hsl(' + matiz + ', 100%, 50%)';
+            }
+
+            actualizar() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                
+                // Reduz o tamanho da partícula gradualmente
+                if (this.size > 0.2) this.size -= 0.1;
+            }
+
+            desenhar() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        /**
+         * Função de Animação Principal
+         */
+        function animar() {
+            // Cria o efeito de rasto (trail)
+            // Ao invés de limpar tudo (clearRect), desenhamos um retângulo preto semi-transparente
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Gerir as partículas
+            for (let i = 0; i < particulasArray.length; i++) {
+                particulasArray[i].actualizar();
+                particulasArray[i].desenhar();
+
+                // Remove partículas que ficaram muito pequenas
+                if (particulasArray[i].size <= 0.3) {
+                    particulasArray.splice(i, 1);
+                    i--;
+                }
+            }
+
+            // Altera a cor base para o próximo quadro
+            matiz += 2;
+            
+            requestAnimationFrame(animar);
+        }
+
+        // Inicia o loop de animação
+        animar();
+
+    </script>
+</body>
+</html>
